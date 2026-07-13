@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Básica</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0f172a, #2563eb, #38bdf8);
+      padding: 20px;
+    }
+
+    .calculadora {
+      width: min(92vw, 360px);
+      background: #111827;
+      color: white;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .titulo {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .display {
+      background: #1f2937;
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 84px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+
+    .display .operacion {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      min-height: 18px;
+    }
+
+    .display .resultado {
+      font-size: 2rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .botones {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      color: white;
+      background: #334155;
+    }
+
+    button:hover { transform: translateY(-1px); opacity: 0.95; }
+    button:active { transform: scale(0.97); }
+
+    button.operador { background: #38bdf8; color: #082f49; }
+    button.igual { background: #22c55e; grid-column: span 2; }
+    button.limpiar { background: #ef4444; }
+    button.cero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calculadora">
+    <div class="titulo">CALCULADORA BÁSICA</div>
+
+    <div class="display" aria-live="polite">
+      <div class="operacion" id="operacion"> </div>
+      <div class="resultado" id="resultado">0</div>
+    </div>
+
+    <div class="botones">
+      <button class="limpiar" onclick="limpiar()">C</button>
+      <button onclick="borrar()">⌫</button>
+      <button class="operador" onclick="operar('/')">÷</button>
+      <button class="operador" onclick="operar('*')">×</button>
+
+      <button onclick="agregarNumero('7')">7</button>
+      <button onclick="agregarNumero('8')">8</button>
+      <button onclick="agregarNumero('9')">9</button>
+      <button class="operador" onclick="operar('-')">−</button>
+
+      <button onclick="agregarNumero('4')">4</button>
+      <button onclick="agregarNumero('5')">5</button>
+      <button onclick="agregarNumero('6')">6</button>
+      <button class="operador" onclick="operar('+')">+</button>
+
+      <button onclick="agregarNumero('1')">1</button>
+      <button onclick="agregarNumero('2')">2</button>
+      <button onclick="agregarNumero('3')">3</button>
+      <button class="igual" onclick="calcularResultado()">=</button>
+
+      <button class="cero" onclick="agregarNumero('0')">0</button>
+      <button onclick="agregarDecimal()">.</button>
+    </div>
+  </div>
+
+  <script>
+    const resultadoEl = document.getElementById('resultado');
+    const operacionEl = document.getElementById('operacion');
+
+    let valorActual = '0';
+    let valorAnterior = null;
+    let operadorActual = null;
+    let esperandoNuevoNumero = false;
+
+    function actualizarPantalla() {
+      resultadoEl.textContent = valorActual;
+    }
+
+    function limpiar() {
+      valorActual = '0';
+      valorAnterior = null;
+      operadorActual = null;
+      esperandoNuevoNumero = false;
+      operacionEl.textContent = '';
+      actualizarPantalla();
+    }
+
+    function borrar() {
+      if (valorActual.length <= 1) {
+        valorActual = '0';
+      } else {
+        valorActual = valorActual.slice(0, -1);
+      }
+      actualizarPantalla();
+    }
+
+    function agregarNumero(numero) {
+      if (esperandoNuevoNumero) {
+        valorActual = numero;
+        esperandoNuevoNumero = false;
+      } else {
+        valorActual = valorActual === '0' ? numero : valorActual + numero;
+      }
+      actualizarPantalla();
+    }
+
+    function agregarDecimal() {
+      if (esperandoNuevoNumero) {
+        valorActual = '0.';
+        esperandoNuevoNumero = false;
+      } else if (!valorActual.includes('.')) {
+        valorActual += '.';
+      }
+      actualizarPantalla();
+    }
+
+    function operar(signo) {
+      const valor = parseFloat(valorActual);
+
+      if (valorAnterior === null) {
+        valorAnterior = valor;
+      } else if (operadorActual) {
+        const resultado = realizarOperacion(valorAnterior, valor, operadorActual);
+        valorActual = String(resultado);
+        valorAnterior = resultado;
+      }
+
+      operadorActual = signo;
+      operacionEl.textContent = `${valorAnterior} ${signo}`;
+      esperandoNuevoNumero = true;
+      actualizarPantalla();
+    }
+
+    function calcularResultado() {
+      if (!operadorActual || valorAnterior === null) return;
+
+      const valor = parseFloat(valorActual);
+      const resultado = realizarOperacion(valorAnterior, valor, operadorActual);
+
+      valorActual = String(resultado);
+      operacionEl.textContent = `${valorAnterior} ${operadorActual} ${valor} =`;
+      valorAnterior = null;
+      operadorActual = null;
+      esperandoNuevoNumero = true;
+      actualizarPantalla();
+    }
+
+    function realizarOperacion(a, b, operador) {
+      switch (operador) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/':
+          if (b === 0) return 'Error';
+          return a / b;
+        default: return b;
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      const key = event.key;
+
+      if (/^[0-9]$/.test(key)) {
+        agregarNumero(key);
+      } else if (key === '.') {
+        agregarDecimal();
+      } else if (['+', '-', '*', '/'].includes(key)) {
+        operar(key);
+      } else if (key === 'Enter' || key === '=') {
+        calcularResultado();
+      } else if (key === 'Backspace') {
+        borrar();
+      } else if (key.toLowerCase() === 'c') {
+        limpiar();
+      }
+    });
+
+    limpiar();
+  </script>
+</body>
+</html>
